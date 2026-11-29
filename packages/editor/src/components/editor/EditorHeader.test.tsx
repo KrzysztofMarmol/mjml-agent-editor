@@ -53,11 +53,11 @@ describe("EditorHeader preview", () => {
 });
 
 const translated = {
-  code: "Kod",
-  copy: "Kopiuj",
-  download: (extension: string) => `Pobierz .${extension}`,
+  openCode: "Kod",
+  copyCode: "Kopiuj",
+  downloadCode: (extension: string) => `Pobierz .${extension}`,
   exportMenu: "Eksportuj",
-  close: "Zamknij",
+  closeDialog: "Zamknij",
   untitled: "Bez nazwy",
   deviceNames: { mobile: "Telefon" },
 };
@@ -67,6 +67,7 @@ const devicesApi = {
   getDevices: () => [
     { id: "desktop", name: "Desktop" },
     { id: "mobile", name: "Mobile portrait" },
+    { id: "tablet", name: "Tablet" },
   ],
   getMjml: () => "<mjml></mjml>",
 } as unknown as EditorApi;
@@ -107,6 +108,8 @@ describe("EditorHeader labels", () => {
     // Merged key by key: the untranslated device keeps its English name.
     expect(text).toContain("Telefon");
     expect(text).toContain("Desktop");
+    // A device with no label at all shows the name GrapesJS gives it.
+    expect(text).toContain("Tablet");
 
     const code = [...container.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "Kod",

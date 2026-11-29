@@ -56,7 +56,7 @@ function SaveBadge({ status }: { status: SaveStatus }) {
   if (status === "saving")
     return (
       <span className="flex items-center gap-1 text-xs text-panel-muted-fg">
-        <Spinner className="size-3" aria-label={labels.loading} /> {labels.saving}
+        <Spinner className="size-3" aria-label={labels.loadingSpinner} /> {labels.saving}
       </span>
     );
   if (status === "error") return <Badge variant="destructive">{labels.saveFailed}</Badge>;
@@ -365,10 +365,10 @@ export default function EditorHeader({
               className={cn(darkGhost, "gap-1.5")}
               onClick={openCode}
             >
-              <Code2 /> {labels.code}
+              <Code2 /> {labels.openCode}
             </Button>
           </DialogTrigger>
-          <DialogContent className="flex !max-w-4xl flex-col" closeLabel={labels.close}>
+          <DialogContent className="flex !max-w-4xl flex-col" closeLabel={labels.closeDialog}>
             <DialogHeader>
               <DialogTitle>{labels.sourceCode}</DialogTitle>
             </DialogHeader>
@@ -394,7 +394,7 @@ export default function EditorHeader({
                         )
                       }
                     >
-                      <Download /> {labels.download(kind)}
+                      <Download /> {labels.downloadCode(kind)}
                     </Button>
                     <Button
                       variant="secondary"
@@ -404,7 +404,7 @@ export default function EditorHeader({
                         toast.success(labels.copied(kind.toUpperCase()));
                       }}
                     >
-                      <Copy /> {labels.copy}
+                      <Copy /> {labels.copyCode}
                     </Button>
                   </div>
                 </TabsContent>

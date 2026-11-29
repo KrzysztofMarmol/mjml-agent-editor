@@ -69,7 +69,7 @@ describe("ImagePicker labels", () => {
       root.render(
         <EditorStoreProvider
           stores={{ ...stores, images: { list: () => new Promise(() => {}) } }}
-          labels={{ loading: "Ładowanie", close: "Zamknij" }}
+          labels={{ loadingSpinner: "Ładowanie", closeDialog: "Zamknij" }}
         >
           <ImagePicker open onSelect={() => {}} onClose={() => {}} />
         </EditorStoreProvider>,

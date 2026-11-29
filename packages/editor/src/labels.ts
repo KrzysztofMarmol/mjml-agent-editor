@@ -35,11 +35,11 @@ export interface EditorLabels {
   /** `kind` is already upper-cased ("MJML", "HTML"). */
   readonly copied: (kind: string) => string;
   /** The header button that opens the source code. */
-  readonly code: string;
-  /** In the source code dialog, next to `download`. */
-  readonly copy: string;
+  readonly openCode: string;
+  /** In the source code dialog, next to `downloadCode`. */
+  readonly copyCode: string;
   /** `extension` is the file's, lower-case ("mjml", "html"). */
-  readonly download: (extension: string) => string;
+  readonly downloadCode: (extension: string) => string;
   /** The header's export menu button; its items are `exportHtml` and `exportMjml`. */
   readonly exportMenu: string;
   /** The name an email is given when its name is cleared. */
@@ -47,9 +47,9 @@ export interface EditorLabels {
   /** The preview sizes in the header, keyed by device id (`desktop`, `mobile`); merged key by key. */
   readonly deviceNames: Readonly<Record<string, string>>;
   /** On the button that closes a dialog. */
-  readonly close: string;
+  readonly closeDialog: string;
   /** What a screen reader says for a spinner. */
-  readonly loading: string;
+  readonly loadingSpinner: string;
 
   // Canvas
   readonly tabBlocks: string;
@@ -178,7 +178,8 @@ export interface EditorLabels {
    *
    * Keep it an explicit request to apply the comments. The agent treats open comments as
    * material, not instructions, unless the user asks for them to be applied; a loose
-   * translation ("look at the comments") can leave them read but not acted on.
+   * translation ("look at the comments") can leave them read but not acted on. An empty
+   * string disables the button.
    */
   readonly applyCommentsPrompt: string;
   readonly scrollToEnd: string;
@@ -209,14 +210,14 @@ export const DEFAULT_LABELS: EditorLabels = {
   exportHtml: "Export HTML",
   exportMjml: "Export MJML",
   copied: (kind) => `${kind} copied.`,
-  code: "Code",
-  copy: "Copy",
-  download: (extension) => `Download .${extension}`,
+  openCode: "Code",
+  copyCode: "Copy",
+  downloadCode: (extension) => `Download .${extension}`,
   exportMenu: "Export",
   untitled: "Untitled",
   deviceNames: { desktop: "Desktop", mobile: "Mobile" },
-  close: "Close",
-  loading: "Loading",
+  closeDialog: "Close",
+  loadingSpinner: "Loading",
 
   tabBlocks: "Blocks",
   tabSettings: "Settings",

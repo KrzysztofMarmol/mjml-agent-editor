@@ -770,13 +770,13 @@ export default function EmailEditor({
         {/* Over the sidebar too, which is as inert as the canvas until the email arrives. */}
         {loading && (
           <div className="absolute inset-0 z-30 flex items-center justify-center gap-2 bg-white/70 text-sm text-zinc-500">
-            <Spinner aria-label={labels.loading} /> {labels.loadingEditor}
+            <Spinner aria-label={labels.loadingSpinner} /> {labels.loadingEditor}
           </div>
         )}
         {readOnly && (
           <div className="absolute inset-0 z-30 flex cursor-not-allowed items-start justify-center bg-white/20 pt-3">
             <span className="flex items-center gap-2 rounded-full bg-panel px-3 py-1 text-xs text-panel-fg shadow">
-              <Spinner aria-label={labels.loading} /> {labels.agentWorking}
+              <Spinner aria-label={labels.loadingSpinner} /> {labels.agentWorking}
             </span>
           </div>
         )}
