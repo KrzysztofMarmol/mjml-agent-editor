@@ -86,8 +86,15 @@ type Props = {
   blocks?: readonly SectionBlock[];
 };
 
-// Element types that can receive a comment (besides a section).
-const COMMENTABLE = new Set(["mj-text", "mj-button", "mj-image", "mj-column"]);
+// Element types that can receive a comment (besides a section), by the name the comment is
+// stored with. Not `labels.elementNames`: the label is saved and read back by the agent, so
+// it stays the element's own name whatever language the editor speaks.
+const TYPE_LABEL: Record<string, string> = {
+  "mj-text": "Text",
+  "mj-button": "Button",
+  "mj-image": "Image",
+  "mj-column": "Column",
+};
 
 function tagOf(c: Component): string {
   return String(c.get("tagName") || c.get("type") || "");
@@ -111,7 +118,7 @@ function isSection(c: Component): boolean {
 
 function isCommentable(c: Component): boolean {
   const t = tagOf(c);
-  return t === "mj-section" || COMMENTABLE.has(t);
+  return t === "mj-section" || t in TYPE_LABEL;
 }
 
 function closestSection(c: Component | undefined): Component | null {
@@ -128,8 +135,8 @@ function crumbName(c: Component, labels: EditorLabels): string {
   return labels.elementNames[t] ?? t.replace(/^mj-/, "");
 }
 
-function objectLabel(c: Component, labels: EditorLabels): string {
-  const base = labels.elementNames[tagOf(c)] ?? tagOf(c);
+function objectLabel(c: Component): string {
+  const base = TYPE_LABEL[tagOf(c)] ?? tagOf(c);
   const text = String((c.getEl?.() as HTMLElement | undefined)?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -341,7 +348,7 @@ export default function EmailEditor({
         return { sectionId, objectId: null, objectLabel: null };
       }
       const objectId = addIdClass(c, "obj");
-      return { sectionId, objectId, objectLabel: objectLabel(c, labels) };
+      return { sectionId, objectId, objectLabel: objectLabel(c) };
     };
 
     // Gives the section a sec-<id> and adds a comment button to the toolbar of
