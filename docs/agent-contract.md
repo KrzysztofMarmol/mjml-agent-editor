@@ -149,6 +149,16 @@ documents in production.
     the root is not refused: the compiler accepts a stray comment or code fence beside it and
     the editor keeps it through a reload. The editor's own saves are not compiled at all, so a
     `DocumentStore` adapter checks them too and throws `NotMjmlDocumentError`.
+11. **`resolve_comment` resolves only an open comment of the current document.** The store
+    resolves any id it is given, so the tool checks the id against the document's open
+    comments first and refuses anything else — an id from another document, or one already
+    resolved.
+12. **The compiler refuses `<mj-include>`.** mjml reads the included path from the server's
+    disk while compiling, before validation, so a document could pull any file the server can
+    read into the HTML. A real tag is refused before compiling, matched case-insensitively; an
+    escaped mention in text (`&lt;mj-include`) or one inside an HTML comment is not a tag and
+    compiles. mjml is also told to ignore includes (`ignoreIncludes`), because a quoted `<!--`
+    in an attribute hides a following tag from a pattern that skips comments.
 
 ## Settled: multi-line tool arguments
 
