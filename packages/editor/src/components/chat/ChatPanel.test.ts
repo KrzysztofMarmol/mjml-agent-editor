@@ -330,3 +330,40 @@ describe("ChatPanel without the prop", () => {
     expect(panel.send().disabled).toBe(false);
   });
 });
+
+describe("ChatPanel labels", () => {
+  it("sends the host's applyCommentsPrompt as the user's message", async () => {
+    const sendMessages = vi.fn<ChatTransport<UIMessage>["sendMessages"]>(
+      async () => new ReadableStream({ start: (controller) => controller.close() }),
+    );
+    const host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        createElement(EditorStoreProvider, {
+          stores: {} as EditorStores,
+          labels: { applyComments: "Zastosuj", applyCommentsPrompt: "Zastosuj komentarze." },
+          children: createElement(ChatPanel, {
+            docId: "doc-1",
+            transport: { sendMessages, reconnectToStream: async () => null },
+            onBeforeSend: async () => {},
+            onAgentFinish: () => {},
+            onLiveUpdate: () => {},
+            onSectionEditStart: () => {},
+            onSectionEditEnd: () => {},
+          }),
+        }),
+      ),
+    );
+    const apply = [...host.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Zastosuj"),
+    )!;
+    await act(async () => apply.click());
+    await act(async () => {});
+
+    expect(sendMessages).toHaveBeenCalledTimes(1);
+    const sent = sendMessages.mock.calls[0]![0].messages.at(-1)!;
+    expect(sent.role).toBe("user");
+    expect(sent.parts).toContainEqual({ type: "text", text: "Zastosuj komentarze." });
+  });
+});

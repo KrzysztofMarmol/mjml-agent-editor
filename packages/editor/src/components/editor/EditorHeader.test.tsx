@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_LABELS } from "../../labels.js";
 import { EditorStoreProvider, type EditorStores } from "../../stores.js";
@@ -49,5 +49,93 @@ describe("EditorHeader preview", () => {
       "allow-popups",
       "allow-popups-to-escape-sandbox",
     ]);
+  });
+});
+
+const translated = {
+  code: "Kod",
+  copy: "Kopiuj",
+  download: (extension: string) => `Pobierz .${extension}`,
+  exportMenu: "Eksportuj",
+  close: "Zamknij",
+  untitled: "Bez nazwy",
+  deviceNames: { mobile: "Telefon" },
+};
+
+const devicesApi = {
+  ...api,
+  getDevices: () => [
+    { id: "desktop", name: "Desktop" },
+    { id: "mobile", name: "Mobile portrait" },
+  ],
+  getMjml: () => "<mjml></mjml>",
+} as unknown as EditorApi;
+
+async function renderHeader(
+  labels?: Parameters<typeof EditorStoreProvider>[0]["labels"],
+  headerStores = stores,
+) {
+  await act(async () =>
+    root.render(
+      <EditorStoreProvider stores={headerStores} labels={labels}>
+        <TooltipProvider>
+          <EditorHeader docId="doc" api={devicesApi} openCount={0} />
+        </TooltipProvider>
+      </EditorStoreProvider>,
+    ),
+  );
+}
+
+const buttonText = (scope: ParentNode) =>
+  [...scope.querySelectorAll("button")].map((button) => button.textContent?.trim());
+
+describe("EditorHeader labels", () => {
+  it("keeps the English it had when the host passes none", async () => {
+    await renderHeader();
+    const text = buttonText(container);
+    expect(text).toContain("Code");
+    expect(text).toContain("Export");
+    expect(text).toContain("Desktop");
+    expect(text).toContain("Mobile");
+  });
+
+  it("names the buttons, the device switch and the code dialog from labels", async () => {
+    await renderHeader(translated);
+    const text = buttonText(container);
+    expect(text).toContain("Kod");
+    expect(text).toContain("Eksportuj");
+    // Merged key by key: the untranslated device keeps its English name.
+    expect(text).toContain("Telefon");
+    expect(text).toContain("Desktop");
+
+    const code = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Kod",
+    );
+    await act(async () => code!.click());
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const dialogText = buttonText(dialog);
+    expect(dialogText).toContain("Kopiuj");
+    expect(dialogText).toContain("Pobierz .mjml");
+    expect(dialogText).toContain("Zamknij");
+  });
+
+  it("saves a cleared name as the translated untitled", async () => {
+    const save = vi.fn(async () => {});
+    await renderHeader(translated, {
+      documents: { get: async () => ({ name: "Launch" }), save },
+    } as unknown as EditorStores);
+    const input = container.querySelector<HTMLInputElement>(
+      `input[aria-label="${DEFAULT_LABELS.emailNameAria}"]`,
+    )!;
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setValue.call(input, "  ");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      input.focus();
+      input.blur();
+    });
+    expect(save).toHaveBeenCalledWith("doc", { name: "Bez nazwy" });
   });
 });

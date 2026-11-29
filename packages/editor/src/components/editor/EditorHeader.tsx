@@ -331,7 +331,7 @@ export default function EditorHeader({
                   size="sm"
                   onClick={() => download(`${base}.html`, preview, "text/html")}
                 >
-                  <Download /> Export HTML
+                  <Download /> {labels.exportHtml}
                 </Button>
                 <DialogClose asChild>
                   <Button variant="ghost" size="icon" aria-label={labels.closePreview}>
@@ -365,7 +365,7 @@ export default function EditorHeader({
               className={cn(darkGhost, "gap-1.5")}
               onClick={openCode}
             >
-              <Code2 /> Code
+              <Code2 /> {labels.code}
             </Button>
           </DialogTrigger>
           <DialogContent className="flex !max-w-4xl flex-col" closeLabel={labels.close}>
@@ -394,7 +394,7 @@ export default function EditorHeader({
                         )
                       }
                     >
-                      <Download /> Download .{kind}
+                      <Download /> {labels.download(kind)}
                     </Button>
                     <Button
                       variant="secondary"
@@ -404,7 +404,7 @@ export default function EditorHeader({
                         toast.success(labels.copied(kind.toUpperCase()));
                       }}
                     >
-                      <Copy /> Copy
+                      <Copy /> {labels.copy}
                     </Button>
                   </div>
                 </TabsContent>
@@ -417,7 +417,7 @@ export default function EditorHeader({
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" className="gap-1.5 bg-brand text-brand-fg hover:bg-brand/90">
-              <Download /> Export
+              <Download /> {labels.exportMenu}
               <ChevronDown className="size-3.5" />
             </Button>
           </PopoverTrigger>

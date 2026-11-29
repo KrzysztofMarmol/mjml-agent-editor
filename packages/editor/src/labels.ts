@@ -34,6 +34,14 @@ export interface EditorLabels {
   readonly exportMjml: string;
   /** `kind` is already upper-cased ("MJML", "HTML"). */
   readonly copied: (kind: string) => string;
+  /** The header button that opens the source code. */
+  readonly code: string;
+  /** In the source code dialog, next to `download`. */
+  readonly copy: string;
+  /** `extension` is the file's, lower-case ("mjml", "html"). */
+  readonly download: (extension: string) => string;
+  /** The header's export menu button; its items are `exportHtml` and `exportMjml`. */
+  readonly exportMenu: string;
   /** The name an email is given when its name is cleared. */
   readonly untitled: string;
   /** The preview sizes in the header, keyed by device id (`desktop`, `mobile`); merged key by key. */
@@ -167,6 +175,10 @@ export interface EditorLabels {
   /**
    * The message that button sends as the user's. The agent reads it, so a translation has to
    * ask for the same three things: apply every open comment, resolve each, summarise.
+   *
+   * Keep it an explicit request to apply the comments. The agent treats open comments as
+   * material, not instructions, unless the user asks for them to be applied; a loose
+   * translation ("look at the comments") can leave them read but not acted on.
    */
   readonly applyCommentsPrompt: string;
   readonly scrollToEnd: string;
@@ -197,6 +209,10 @@ export const DEFAULT_LABELS: EditorLabels = {
   exportHtml: "Export HTML",
   exportMjml: "Export MJML",
   copied: (kind) => `${kind} copied.`,
+  code: "Code",
+  copy: "Copy",
+  download: (extension) => `Download .${extension}`,
+  exportMenu: "Export",
   untitled: "Untitled",
   deviceNames: { desktop: "Desktop", mobile: "Mobile" },
   close: "Close",

@@ -62,3 +62,22 @@ describe("ImagePicker", () => {
     expect(drop.defaultPrevented).toBe(true);
   });
 });
+
+describe("ImagePicker labels", () => {
+  it("names the spinner and the close button from labels", async () => {
+    await act(async () =>
+      root.render(
+        <EditorStoreProvider
+          stores={{ ...stores, images: { list: () => new Promise(() => {}) } }}
+          labels={{ loading: "Ładowanie", close: "Zamknij" }}
+        >
+          <ImagePicker open onSelect={() => {}} onClose={() => {}} />
+        </EditorStoreProvider>,
+      ),
+    );
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector('[aria-label="Ładowanie"]')).not.toBeNull();
+    expect(dialog.querySelector('[aria-label="Loading"]')).toBeNull();
+    expect([...dialog.querySelectorAll("button")].map((b) => b.textContent)).toContain("Zamknij");
+  });
+});
