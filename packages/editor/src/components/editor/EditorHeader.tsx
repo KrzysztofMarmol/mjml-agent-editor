@@ -56,7 +56,7 @@ function SaveBadge({ status }: { status: SaveStatus }) {
   if (status === "saving")
     return (
       <span className="flex items-center gap-1 text-xs text-panel-muted-fg">
-        <Spinner className="size-3" /> {labels.saving}
+        <Spinner className="size-3" aria-label={labels.loadingSpinner} /> {labels.saving}
       </span>
     );
   if (status === "error") return <Badge variant="destructive">{labels.saveFailed}</Badge>;
@@ -139,7 +139,7 @@ export default function EditorHeader({
   }, [api]);
 
   const commitName = async () => {
-    const n = name.trim() || "Untitled";
+    const n = name.trim() || labels.untitled;
     setName(n);
     try {
       await documents.save(docId, { name: n });
@@ -190,7 +190,7 @@ export default function EditorHeader({
               className="gap-1.5 px-2.5 text-panel-muted-fg data-[state=on]:bg-panel-elevated data-[state=on]:text-panel-fg"
             >
               {DEVICE_ICON[d.name]}
-              {d.name}
+              {labels.deviceNames[d.id] ?? d.name}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -321,7 +321,7 @@ export default function EditorHeader({
                   >
                     {devices.map((d) => (
                       <ToggleGroupItem key={d.id} value={d.name} className="px-2.5">
-                        {d.name}
+                        {labels.deviceNames[d.id] ?? d.name}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
@@ -331,7 +331,7 @@ export default function EditorHeader({
                   size="sm"
                   onClick={() => download(`${base}.html`, preview, "text/html")}
                 >
-                  <Download /> Export HTML
+                  <Download /> {labels.exportHtml}
                 </Button>
                 <DialogClose asChild>
                   <Button variant="ghost" size="icon" aria-label={labels.closePreview}>
@@ -365,10 +365,10 @@ export default function EditorHeader({
               className={cn(darkGhost, "gap-1.5")}
               onClick={openCode}
             >
-              <Code2 /> Code
+              <Code2 /> {labels.openCode}
             </Button>
           </DialogTrigger>
-          <DialogContent className="flex !max-w-4xl flex-col">
+          <DialogContent className="flex !max-w-4xl flex-col" closeLabel={labels.closeDialog}>
             <DialogHeader>
               <DialogTitle>{labels.sourceCode}</DialogTitle>
             </DialogHeader>
@@ -394,7 +394,7 @@ export default function EditorHeader({
                         )
                       }
                     >
-                      <Download /> Download .{kind}
+                      <Download /> {labels.downloadCode(kind)}
                     </Button>
                     <Button
                       variant="secondary"
@@ -404,7 +404,7 @@ export default function EditorHeader({
                         toast.success(labels.copied(kind.toUpperCase()));
                       }}
                     >
-                      <Copy /> Copy
+                      <Copy /> {labels.copyCode}
                     </Button>
                   </div>
                 </TabsContent>
@@ -417,7 +417,7 @@ export default function EditorHeader({
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" className="gap-1.5 bg-brand text-brand-fg hover:bg-brand/90">
-              <Download /> Export
+              <Download /> {labels.exportMenu}
               <ChevronDown className="size-3.5" />
             </Button>
           </PopoverTrigger>

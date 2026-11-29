@@ -10,3 +10,13 @@ describe("GrapesJS options", () => {
     expect(source).toMatch(/^\s*cssIcons: "",$/m);
   });
 });
+
+describe("a comment's element label", () => {
+  // Stored with the comment and read by the agent, so a translated editor must not change it.
+  it("uses the element's own name, not labels.elementNames", () => {
+    const body = source.match(/function objectLabel\([^)]*\)[^{]*\{[\s\S]*?\n\}/)?.[0];
+    expect(body).toBeDefined();
+    expect(body).not.toMatch(/labels/);
+    expect(source).toMatch(/"mj-button": "Button"/);
+  });
+});
