@@ -318,10 +318,12 @@ export function createChatHandler(options: ChatHandlerOptions) {
       onError: (error) => formatError(error),
       // From the step, not `finishReason`: Gemini's OpenAI-compatible endpoint reports "stop"
       // on a step that called tools.
-      messageMetadata: ({ part }): AgentMessageMetadata | undefined =>
-        part.type === "finish" && lastStepCalledTools && stepUsage.length === maxSteps
+      messageMetadata: ({ part }): AgentMessageMetadata | undefined => {
+        if (part.type === "start") return { createdAt: new Date().toISOString() };
+        return part.type === "finish" && lastStepCalledTools && stepUsage.length === maxSteps
           ? { stepLimitReached: true }
-          : undefined,
+          : undefined;
+      },
       // `originalMessages` is what puts the SDK into persistence mode: it gives the
       // response message an id and hands `onFinish` the whole updated conversation
       // rather than just the new part.

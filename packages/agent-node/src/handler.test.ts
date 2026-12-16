@@ -392,7 +392,10 @@ describe("the step ceiling", () => {
 
     expect(body).toContain(`"messageMetadata":{"stepLimitReached":true}`);
     // A reload renders from the stored copy, so the mark has to survive there too.
-    expect(saved[0]!.at(-1)!.metadata).toEqual({ stepLimitReached: true });
+    expect(saved[0]!.at(-1)!.metadata).toEqual({
+      createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
+      stepLimitReached: true,
+    });
   });
 
   it("does not mark a turn that replied", async () => {
