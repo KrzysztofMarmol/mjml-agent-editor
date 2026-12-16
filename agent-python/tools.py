@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import functools
 import json
 import os
 import re
@@ -168,6 +169,23 @@ class EmailVisualReviewer(Protocol):
 def build_tools(
     doc_id: str, visual_reviewer: EmailVisualReviewer | None = None
 ) -> list[ai.AgentTool]:
+    writing = asyncio.Lock()
+
+    def in_order(write):
+        """Runs the document's writes one after another.
+
+        A model can ask for several in one step and the SDK starts them together; each reads
+        the whole document and saves it whole, so one that read before another saved would
+        undo it while both answered "OK, saved."
+        """
+
+        @functools.wraps(write)
+        async def locked(*args, **kwargs):
+            async with writing:
+                return await write(*args, **kwargs)
+
+        return locked
+
     @_described("get_document")
     async def get_document() -> str:
         mjml = await _blocking(db.get_document_mjml, doc_id)
@@ -181,6 +199,7 @@ def build_tools(
         return section or f"ERROR: no section with id '{section_id}'"
 
     @_described("set_document")
+    @in_order
     async def set_document(mjml: str = "", confirm_full_rewrite: bool = False) -> str:
         if not mjml.strip():
             return _EMPTY_ARG_HINT
@@ -218,6 +237,7 @@ def build_tools(
         return f"{result}{await _prune_orphaned_comments(doc_id, saved)}"
 
     @_described("set_section")
+    @in_order
     async def set_section(section_id: str = "", mjml: str = "") -> str:
         if not section_id.strip() or not mjml.strip():
             return _EMPTY_ARG_HINT
@@ -231,6 +251,7 @@ def build_tools(
         return await _validated_save(doc_id, doc, updated)
 
     @_described("insert_section")
+    @in_order
     async def insert_section(mjml: str = "", after_section_id: str | None = None) -> str:
         if not mjml.strip():
             return _EMPTY_ARG_HINT
@@ -243,6 +264,7 @@ def build_tools(
         return f"{result} New section: {section_id}" if result.startswith("OK") else result
 
     @_described("remove_section")
+    @in_order
     async def remove_section(section_id: str) -> str:
         doc = await _blocking(db.get_document_mjml, doc_id)
         updated = mjml_doc.remove_section(doc, section_id)

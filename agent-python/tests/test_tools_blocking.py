@@ -65,6 +65,31 @@ def _tool(name: str):
     return {tool.name: tool for tool in tools.build_tools("doc-1")}[name].fn
 
 
+def test_writes_asked_for_in_one_step_keep_every_edit(
+    db: FakeDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tools.mjml_compile, "compile_mjml", lambda mjml: (True, "<html/>"))
+
+    def section(text: str) -> str:
+        return f"<mj-section><mj-column><mj-text>{text}</mj-text></mj-column></mj-section>"
+
+    by_name = {tool.name: tool.fn for tool in tools.build_tools("doc-1")}
+
+    async def scenario() -> list[str]:
+        return await asyncio.gather(
+            by_name["set_section"](section_id="aaa", mjml=section("First")),
+            by_name["insert_section"](mjml=section("Added"), after_section_id="aaa"),
+            by_name["remove_section"](section_id="bbb"),
+        )
+
+    results = asyncio.run(scenario())
+
+    assert all(result.startswith("OK, saved") for result in results), results
+    assert "First" in db.mjml
+    assert "Added" in db.mjml
+    assert "Two" not in db.mjml
+
+
 def test_a_slow_compile_does_not_stall_the_event_loop(
     db: FakeDb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
