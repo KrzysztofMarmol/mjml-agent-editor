@@ -2,6 +2,7 @@
 import type { ChatTransport, UIMessage } from "ai";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_LABELS } from "../../labels.js";
@@ -409,5 +410,62 @@ describe("ChatPanel renderToolResult", () => {
       "tool-chart: first",
       "tool-chart: second",
     ]);
+  });
+});
+
+describe("ChatPanel message times", () => {
+  const handlers = {
+    onBeforeSend: async () => {},
+    onAgentFinish: () => {},
+    onLiveUpdate: () => {},
+    onSectionEditStart: () => {},
+    onSectionEditEnd: () => {},
+  };
+  const message = (id: string, metadata?: object): UIMessage => ({
+    id,
+    role: "user",
+    parts: [{ type: "text", text: id }],
+    metadata,
+  });
+  const at = "2026-03-04T10:20:00.000Z";
+  const panel = () =>
+    createElement(ChatPanel, {
+      docId: "doc-1",
+      initialMessages: [message("dated", { createdAt: at }), message("undated")],
+      ...handlers,
+    });
+
+  it("shows when a stored message was sent, and nothing when that is not known", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    act(() => root!.render(panel()));
+
+    const times = [...host.querySelectorAll("time")];
+    expect(times.map((time) => time.dateTime)).toEqual([at]);
+    expect(times[0]!.textContent).toBe(
+      new Date(at).toLocaleString([], {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    );
+  });
+
+  it("leaves the time out of the server's HTML, which has another timezone", () => {
+    expect(renderToString(panel())).toMatch(/<time dateTime="[^"]+"[^>]*><\/time>/);
+  });
+
+  it("sends the time with the user's message", async () => {
+    const panel = mount();
+    panel.render();
+    panel.type("Make the hero blue");
+    panel.pressEnter();
+    await panel.finishSave();
+
+    const { createdAt } = panel.sendMessages.mock.calls[0]![0].messages.at(-1)!.metadata as {
+      createdAt: string;
+    };
+    expect(Math.abs(Date.now() - Date.parse(createdAt))).toBeLessThan(10_000);
   });
 });

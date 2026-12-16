@@ -37,6 +37,8 @@ by dropping the connection — a truncated chunked response surfaces in the brow
 "network error" with nothing to show the user.
 
 An assistant message may carry `AgentMessageMetadata` (`packages/agent-core/src/chat.ts`).
+`createdAt` is when the reply began; `ChatPanel` sends the same field on the user's messages and
+shows both. The Python backend does not send it, and the panel then shows when the reply arrived.
 `stepLimitReached: true` means the turn's last allowed step still called tools, so the turn
 was cut off there; `ChatPanel` says so under the message. A backend without a ceiling
 never sends it — the Python one has none today.

@@ -10,6 +10,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
@@ -242,6 +243,30 @@ function ToolMarker({ tool }: { tool: ToolUIPart }) {
   );
 }
 
+const noSubscription = () => () => {};
+
+/** Empty until hydrated: the server knows neither the reader's timezone nor their locale. */
+function MessageTime({ value }: { value: string | null }) {
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+  if (value === null) return null;
+  const date = new Date(value);
+  const today = date.toDateString() === new Date().toDateString();
+  return (
+    <time dateTime={value} className="min-h-4 px-1 text-[10px] text-panel-muted-fg">
+      {hydrated &&
+        date.toLocaleString([], {
+          ...(today ? {} : { day: "numeric", month: "short" }),
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+    </time>
+  );
+}
+
 // "Agent is working…" indicator — rendered either inside the current assistant
 // message (tight under the steps) or standalone when the assistant hasn't started writing yet.
 function BusyMarker() {
@@ -347,16 +372,16 @@ export default function ChatPanel({
   // The ref blocks a second send at once; the state disables the buttons meanwhile.
   const sending = useRef(false);
   const [flushing, setFlushing] = useState(false);
-  // Per-message timestamp, stamped when the message first renders.
-  const times = useRef<Map<string, string>>(new Map());
-  const timeFor = (id: string) => {
-    if (!times.current.has(id)) {
-      times.current.set(
-        id,
-        new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      );
-    }
-    return times.current.get(id)!;
+  // For a backend that sends no `createdAt`: a message is dated as it first renders, except one
+  // the panel was mounted with, whose time nobody knows.
+  const times = useRef<Map<string, string | null>>(
+    new Map(initialMessages?.map((message) => [message.id, null])),
+  );
+  const timeOf = (message: UIMessage): string | null => {
+    const createdAt = (message.metadata as AgentMessageMetadata | undefined)?.createdAt;
+    if (createdAt) return createdAt;
+    if (!times.current.has(message.id)) times.current.set(message.id, new Date().toISOString());
+    return times.current.get(message.id)!;
   };
   const { messages, sendMessage, status, stop } = useChat({
     // The document is the conversation, so it is also the chat's identity. Left to itself
@@ -471,7 +496,8 @@ export default function ChatPanel({
     sending.current = false;
     setFlushing(false);
     if (agentUnavailable || pending.docId !== docId) return;
-    void sendMessage({ text: pending.text });
+    const metadata: AgentMessageMetadata = { createdAt: new Date().toISOString() };
+    void sendMessage({ text: pending.text, metadata });
     setInput("");
     if (taRef.current) taRef.current.style.height = "auto";
   }, [pending, agentUnavailable, docId, sendMessage]);
@@ -596,11 +622,7 @@ export default function ChatPanel({
                               )}
                             </MessageContent>
                           </Message>
-                          {blocks.length > 0 && (
-                            <span className="px-1 text-[10px] text-panel-muted-fg">
-                              {timeFor(message.id)}
-                            </span>
-                          )}
+                          {blocks.length > 0 && <MessageTime value={timeOf(message)} />}
                         </div>
                       </div>
                     </MessageScrollerItem>
