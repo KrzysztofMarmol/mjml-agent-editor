@@ -3,7 +3,15 @@
 import { useChat } from "@ai-sdk/react";
 import type { AgentMessageMetadata } from "@mjml-agent-editor/core";
 import { DefaultChatTransport, type ChatTransport, type ToolUIPart, type UIMessage } from "ai";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 import {
   ArrowDown,
@@ -185,6 +193,13 @@ type Props = {
    */
   agentUnavailable?: boolean;
   /**
+   * What to show for a tool call that returned a result, such as a picture of what it made;
+   * `null` for nothing. Rendered under the collapsed list of steps, so it is visible without
+   * opening it. Check `tool.output` first: the built-in tools return a failure as text
+   * starting with `ERROR:`.
+   */
+  renderToolResult?: (tool: ToolUIPart) => ReactNode;
+  /**
    * Flushes unsaved editor changes before the agent starts. A rejection stops the turn and
    * keeps the prompt; its message is shown when it carries a 4xx `status` or an
    * `{"error": "..."}` body, otherwise `labels.documentSaveFailed`.
@@ -242,7 +257,13 @@ function BusyMarker() {
 }
 
 // Tool activity: in-progress tasks visible; finished and failed ones collapsed underneath.
-function ToolActivity({ tools }: { tools: ToolUIPart[] }) {
+function ToolActivity({
+  tools,
+  renderToolResult,
+}: {
+  tools: ToolUIPart[];
+  renderToolResult: Props["renderToolResult"];
+}) {
   const labels = useLabels();
   const running = tools.filter((t) => t.state !== "output-available" && t.state !== "output-error");
   const finished = tools.filter(
@@ -268,6 +289,11 @@ function ToolActivity({ tools }: { tools: ToolUIPart[] }) {
           </CollapsibleContent>
         </Collapsible>
       )}
+      {renderToolResult &&
+        tools.map(
+          (t, i) =>
+            t.state === "output-available" && <Fragment key={i}>{renderToolResult(t)}</Fragment>,
+        )}
       {running.map((t, i) => (
         <ToolMarker key={`r${i}`} tool={t} />
       ))}
@@ -305,6 +331,7 @@ export default function ChatPanel({
   transport,
   resume,
   agentUnavailable = false,
+  renderToolResult,
   onBeforeSend,
   onAgentFinish,
   onLiveUpdate,
@@ -509,7 +536,13 @@ export default function ChatPanel({
                               the step it introduced. */}
                               {blocks.map((block, i) => {
                                 if (block.kind === "tools") {
-                                  return <ToolActivity key={i} tools={block.tools} />;
+                                  return (
+                                    <ToolActivity
+                                      key={i}
+                                      tools={block.tools}
+                                      renderToolResult={renderToolResult}
+                                    />
+                                  );
                                 }
                                 if (block.kind === "reasoning") {
                                   return <ReasoningBlock key={i} text={block.text} />;
