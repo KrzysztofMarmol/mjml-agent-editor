@@ -169,6 +169,18 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
     return ` Removed ${orphans.length} comment(s) whose section no longer exists.`;
   };
 
+  let lastWrite: Promise<unknown> = Promise.resolve();
+  /**
+   * Runs the document's writes one after another. A model can ask for several in one step and
+   * the SDK starts them together; each reads the whole document and saves it whole, so one
+   * that read before another saved would undo it while both answered "OK, saved."
+   */
+  const inOrder = (write: () => Promise<string>): Promise<string> => {
+    const result = lastWrite.then(write).catch(describeError);
+    lastWrite = result;
+    return result;
+  };
+
   const tools: Record<BaseToolName, AgentTool> = {
     get_document: tool<Record<string, never>, string>({
       description: TOOLS.get_document.description,
@@ -197,7 +209,7 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       inputSchema: schemaOf<MjmlInput>("set_document"),
       execute: async ({ mjml, confirm_full_rewrite }) => {
         if (!mjml.trim()) return "ERROR: `mjml` was empty — pass the complete document.";
-        try {
+        return inOrder(async () => {
           // The guard exists because `ensureSectionIds` only fills in ids that are missing;
           // it never preserves the ones the document had. A rewrite therefore renumbers
           // every section and detaches every comment — and the model reaches for this tool
@@ -225,9 +237,7 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
           const result = await saveValidated(before, saved);
           if (!result.startsWith("OK")) return result;
           return `${result}${await pruneOrphanedComments(saved)}`;
-        } catch (error) {
-          return describeError(error);
-        }
+        });
       },
     }),
 
@@ -236,14 +246,12 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       inputSchema: schemaOf<SetSectionInput>("set_section"),
       execute: async ({ section_id, mjml }) => {
         if (!mjml.trim()) return "ERROR: `mjml` was empty — pass one complete <mj-section>.";
-        try {
+        return inOrder(async () => {
           const before = await currentMjml();
           const updated = replaceSection(before, section_id, mjml);
           if (updated === null) return `ERROR: no section with id '${section_id}'`;
           return await saveValidated(before, updated);
-        } catch (error) {
-          return describeError(error);
-        }
+        });
       },
     }),
 
@@ -252,30 +260,29 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       inputSchema: schemaOf<InsertSectionInput>("insert_section"),
       execute: async ({ mjml, after_section_id }) => {
         if (!mjml.trim()) return "ERROR: `mjml` was empty — pass one complete <mj-section>.";
-        try {
+        return inOrder(async () => {
           const before = await currentMjml();
           const { mjml: updated, sectionId } = insertSection(before, mjml, after_section_id);
           const result = await saveValidated(before, updated);
           return result.startsWith("OK") ? `${result} New section: ${sectionId}` : result;
-        } catch (error) {
-          return describeError(error);
-        }
+        });
       },
     }),
 
     remove_section: tool<SectionIdInput, string>({
       description: TOOLS.remove_section.description,
       inputSchema: schemaOf<SectionIdInput>("remove_section"),
-      execute: async ({ section_id }) => {
-        const before = await currentMjml();
-        const updated = removeSection(before, section_id);
-        if (updated === null) return `ERROR: no section with id '${section_id}'`;
-        const result = await saveValidated(before, updated);
-        if (!result.startsWith("OK")) return result;
-        // A section removed on request takes its comments with it — the same rule as a
-        // rewrite, reached from the other direction.
-        return `${result}${await pruneOrphanedComments(updated)}`;
-      },
+      execute: async ({ section_id }) =>
+        inOrder(async () => {
+          const before = await currentMjml();
+          const updated = removeSection(before, section_id);
+          if (updated === null) return `ERROR: no section with id '${section_id}'`;
+          const result = await saveValidated(before, updated);
+          if (!result.startsWith("OK")) return result;
+          // A section removed on request takes its comments with it — the same rule as a
+          // rewrite, reached from the other direction.
+          return `${result}${await pruneOrphanedComments(updated)}`;
+        }),
     }),
 
     generate_image: tool<GenerateImageInput, string>({

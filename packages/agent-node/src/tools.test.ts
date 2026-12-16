@@ -483,6 +483,42 @@ describe("agent tools", () => {
     });
   });
 
+  describe("writes asked for in one step", () => {
+    // The SDK starts them together, so each would otherwise read the email before the others
+    // had saved theirs.
+    it("keeps every edit", async () => {
+      const section = (text: string) =>
+        `<mj-section><mj-column><mj-text>${text}</mj-text></mj-column></mj-section>`;
+
+      const results = await Promise.all([
+        run(tools, "set_section", { section_id: "aaa", mjml: section("First") }),
+        run(tools, "insert_section", { mjml: section("Added"), after_section_id: "aaa" }),
+        run(tools, "remove_section", { section_id: "bbb" }),
+      ]);
+
+      for (const result of results) expect(result).toMatch(/^OK, saved/);
+      expect(documents.mjml).toContain("First");
+      expect(documents.mjml).toContain("Added");
+      expect(documents.mjml).not.toContain("Buy");
+    });
+
+    it("goes on to the next one after a write fails", async () => {
+      const save = documents.save.bind(documents);
+      documents.save = () => {
+        documents.save = save;
+        return Promise.reject(new Error("store offline"));
+      };
+
+      const results = await Promise.all([
+        run(tools, "remove_section", { section_id: "aaa" }),
+        run(tools, "remove_section", { section_id: "bbb" }),
+      ]);
+
+      expect(results).toEqual(["ERROR: store offline", "OK, saved."]);
+      expect(documents.mjml).toContain("Welcome");
+    });
+  });
+
   describe("generate_image", () => {
     it("delegates to the provider and scopes the request to the document", async () => {
       const url = await run(tools, "generate_image", { prompt: "a hero", size: "1536x1024" });
