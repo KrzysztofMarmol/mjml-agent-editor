@@ -49,8 +49,9 @@ export interface AgentToolContext {
 interface SectionIdInput {
   section_id: string;
 }
+/** `mjml` is missing when the model's output limit cut the call off; nothing validates it. */
 interface MjmlInput {
-  mjml: string;
+  mjml?: string;
   /**
    * Required rather than optional, because every property of every tool schema is: strict
    * tool use rejects a schema whose `required` does not list them all, and
@@ -61,10 +62,10 @@ interface MjmlInput {
 }
 interface SetSectionInput {
   section_id: string;
-  mjml: string;
+  mjml?: string;
 }
 interface InsertSectionInput {
-  mjml: string;
+  mjml?: string;
   after_section_id: string | null;
 }
 interface GenerateImageInput {
@@ -208,7 +209,8 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       description: TOOLS.set_document.description,
       inputSchema: schemaOf<MjmlInput>("set_document"),
       execute: async ({ mjml, confirm_full_rewrite }) => {
-        if (!mjml.trim()) return "ERROR: `mjml` was empty — pass the complete document.";
+        if (!mjml?.trim())
+          return "ERROR: `mjml` was empty or cut off — pass the complete document.";
         return inOrder(async () => {
           // The guard exists because `ensureSectionIds` only fills in ids that are missing;
           // it never preserves the ones the document had. A rewrite therefore renumbers
@@ -245,7 +247,8 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       description: TOOLS.set_section.description,
       inputSchema: schemaOf<SetSectionInput>("set_section"),
       execute: async ({ section_id, mjml }) => {
-        if (!mjml.trim()) return "ERROR: `mjml` was empty — pass one complete <mj-section>.";
+        if (!mjml?.trim())
+          return "ERROR: `mjml` was empty or cut off — pass one complete <mj-section>. Edit fewer sections at once.";
         return inOrder(async () => {
           const before = await currentMjml();
           const updated = replaceSection(before, section_id, mjml);
@@ -259,7 +262,8 @@ export function createAgentTools(context: AgentToolContext): AgentTools {
       description: TOOLS.insert_section.description,
       inputSchema: schemaOf<InsertSectionInput>("insert_section"),
       execute: async ({ mjml, after_section_id }) => {
-        if (!mjml.trim()) return "ERROR: `mjml` was empty — pass one complete <mj-section>.";
+        if (!mjml?.trim())
+          return "ERROR: `mjml` was empty or cut off — pass one complete <mj-section>. Edit fewer sections at once.";
         return inOrder(async () => {
           const before = await currentMjml();
           const { mjml: updated, sectionId } = insertSection(before, mjml, after_section_id);

@@ -519,6 +519,15 @@ describe("agent tools", () => {
     });
   });
 
+  it.each([
+    ["set_document", {}],
+    ["set_section", { section_id: "aaa" }],
+    ["insert_section", {}],
+  ] as const)("tells the model when its %s call arrived without mjml", async (name, input) => {
+    expect(await run(tools, name, input)).toMatch(/^ERROR: `mjml` was empty or cut off/);
+    expect(documents.saveCount).toBe(0);
+  });
+
   describe("generate_image", () => {
     it("delegates to the provider and scopes the request to the document", async () => {
       const url = await run(tools, "generate_image", { prompt: "a hero", size: "1536x1024" });
