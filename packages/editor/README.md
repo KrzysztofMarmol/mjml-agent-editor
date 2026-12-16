@@ -214,6 +214,24 @@ behind it.
 
 Memoize it. A transport holding state restarts if it is rebuilt on every render.
 
+## Showing what a tool made
+
+The panel lists tool calls by name and collapses the finished ones. `renderToolResult` adds
+something of the host's under that list, always visible, for each call that succeeded:
+
+```tsx
+<ChatPanel
+  docId={docId}
+  renderToolResult={(tool) =>
+    tool.type === "tool-generate_chart" ? <Chart spec={tool.output} /> : null
+  }
+  {...handlers}
+/>
+```
+
+`tool` is the AI SDK's `ToolUIPart`. Its `output` is `unknown`, and a stored conversation can
+hold one from an earlier version of the tool, so check its shape before using it.
+
 ## Turns that outlive the panel
 
 By default a turn lives as long as the request carrying it: unmount the panel and the

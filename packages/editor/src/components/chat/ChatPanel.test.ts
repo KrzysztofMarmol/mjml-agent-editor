@@ -367,3 +367,47 @@ describe("ChatPanel labels", () => {
     expect(sent.parts).toContainEqual({ type: "text", text: "Zastosuj komentarze." });
   });
 });
+
+describe("ChatPanel renderToolResult", () => {
+  it("shows the host's result for calls that succeeded, outside the collapsed steps", () => {
+    const part = (toolCallId: string, rest: object) => ({
+      type: "tool-chart",
+      toolCallId,
+      input: {},
+      ...rest,
+    });
+    const host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        createElement(ChatPanel, {
+          docId: "doc-1",
+          initialMessages: [
+            {
+              id: "m1",
+              role: "assistant",
+              parts: [
+                part("a", { state: "output-available", output: "first" }),
+                part("b", { state: "output-error", errorText: "no" }),
+                part("c", { state: "input-available" }),
+                part("d", { state: "output-available", output: "second" }),
+              ] as UIMessage["parts"],
+            },
+          ],
+          renderToolResult: (tool) =>
+            createElement("output", null, `${tool.type}: ${String(tool.output)}`),
+          onBeforeSend: async () => {},
+          onAgentFinish: () => {},
+          onLiveUpdate: () => {},
+          onSectionEditStart: () => {},
+          onSectionEditEnd: () => {},
+        }),
+      ),
+    );
+
+    expect([...host.querySelectorAll("output")].map((o) => o.textContent)).toEqual([
+      "tool-chart: first",
+      "tool-chart: second",
+    ]);
+  });
+});
