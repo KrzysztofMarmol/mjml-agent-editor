@@ -193,9 +193,10 @@ type Props = {
    */
   agentUnavailable?: boolean;
   /**
-   * What to show for a tool call that succeeded, such as a picture of what it made; `null`
-   * for nothing. Rendered under the collapsed list of steps, so it is visible without opening
-   * it. `tool.output` is what the tool returned, typed `unknown`.
+   * What to show for a tool call that returned a result, such as a picture of what it made;
+   * `null` for nothing. Rendered under the collapsed list of steps, so it is visible without
+   * opening it. Check `tool.output` first: the built-in tools return a failure as text
+   * starting with `ERROR:`.
    */
   renderToolResult?: (tool: ToolUIPart) => ReactNode;
   /**
