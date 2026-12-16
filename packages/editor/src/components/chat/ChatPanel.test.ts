@@ -427,13 +427,11 @@ describe("ChatPanel message times", () => {
     parts: [{ type: "text", text: id }],
     metadata,
   });
-  const at = "2026-03-04T10:20:00.000Z";
-  const panel = () =>
-    createElement(ChatPanel, {
-      docId: "doc-1",
-      initialMessages: [message("dated", { createdAt: at }), message("undated")],
-      ...handlers,
-    });
+  const at = "2020-03-04T10:20:00.000Z";
+  const panel = (
+    initialMessages = [message("dated", { createdAt: at }), message("undated")],
+    docId = "doc-1",
+  ) => createElement(ChatPanel, { docId, initialMessages, ...handlers });
 
   it("shows when a stored message was sent, and nothing when that is not known", () => {
     const host = document.body.appendChild(document.createElement("div"));
@@ -446,11 +444,58 @@ describe("ChatPanel message times", () => {
       new Date(at).toLocaleString([], {
         day: "numeric",
         month: "short",
+        year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
       }),
     );
   });
+
+  it("adds the date only when it is not today, and the year only when it is not this one", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 5, 15, 12) });
+    try {
+      const sent = [new Date(2026, 5, 15, 9), new Date(2026, 5, 14, 9), new Date(2025, 5, 15, 9)];
+      const host = document.body.appendChild(document.createElement("div"));
+      root = createRoot(host);
+      act(() =>
+        root!.render(
+          panel(sent.map((date, i) => message(`m${i}`, { createdAt: date.toISOString() }))),
+        ),
+      );
+
+      const [today, yesterday, lastYear] = [...host.querySelectorAll("time")].map(
+        (time) => time.textContent!,
+      );
+      expect(today).not.toMatch(/Jun|2026/);
+      expect(yesterday).toContain("Jun");
+      expect(yesterday).not.toContain("2026");
+      expect(lastYear).toContain("2025");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not date the stored messages of a document opened in the same panel", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    act(() => root!.render(panel([message("first")], "doc-1")));
+    act(() => root!.render(panel([message("second")], "doc-2")));
+
+    expect(host.textContent).toContain("second");
+    expect(host.querySelector("time")).toBeNull();
+  });
+
+  it.each([["garbage"], [123], [true], [{}], [{ toString: 1, valueOf: 1 }]])(
+    "shows no time for a stored createdAt of %j",
+    (createdAt) => {
+      const host = document.body.appendChild(document.createElement("div"));
+      root = createRoot(host);
+      act(() => root!.render(panel([message("bad", { createdAt })])));
+
+      expect(host.textContent).toContain("bad");
+      expect(host.querySelector("time")).toBeNull();
+    },
+  );
 
   it("leaves the time out of the server's HTML, which has another timezone", () => {
     expect(renderToString(panel())).toMatch(/<time dateTime="[^"]+"[^>]*><\/time>/);

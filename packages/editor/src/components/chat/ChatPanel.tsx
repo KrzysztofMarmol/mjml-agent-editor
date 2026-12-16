@@ -245,6 +245,26 @@ function ToolMarker({ tool }: { tool: ToolUIPart }) {
 
 const noSubscription = () => () => {};
 
+/** Built on first use and kept: every message is formatted again on each keystroke and chunk. */
+function formatter(options: Intl.DateTimeFormatOptions) {
+  let format: Intl.DateTimeFormat | undefined;
+  return (date: Date) =>
+    (format ??= new Intl.DateTimeFormat([], {
+      ...options,
+      hour: "2-digit",
+      minute: "2-digit",
+    })).format(date);
+}
+const formatToday = formatter({});
+const formatThisYear = formatter({ day: "numeric", month: "short" });
+const formatOlder = formatter({ day: "numeric", month: "short", year: "numeric" });
+
+function formatTime(date: Date): string {
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return formatToday(date);
+  return date.getFullYear() === now.getFullYear() ? formatThisYear(date) : formatOlder(date);
+}
+
 /** Empty until hydrated: the server knows neither the reader's timezone nor their locale. */
 function MessageTime({ value }: { value: string | null }) {
   const hydrated = useSyncExternalStore(
@@ -253,16 +273,9 @@ function MessageTime({ value }: { value: string | null }) {
     () => false,
   );
   if (value === null) return null;
-  const date = new Date(value);
-  const today = date.toDateString() === new Date().toDateString();
   return (
     <time dateTime={value} className="min-h-4 px-1 text-[10px] text-panel-muted-fg">
-      {hydrated &&
-        date.toLocaleString([], {
-          ...(today ? {} : { day: "numeric", month: "short" }),
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
+      {hydrated && formatTime(new Date(value))}
     </time>
   );
 }
@@ -372,16 +385,19 @@ export default function ChatPanel({
   // The ref blocks a second send at once; the state disables the buttons meanwhile.
   const sending = useRef(false);
   const [flushing, setFlushing] = useState(false);
-  // For a backend that sends no `createdAt`: a message is dated as it first renders, except one
-  // the panel was mounted with, whose time nobody knows.
-  const times = useRef<Map<string, string | null>>(
-    new Map(initialMessages?.map((message) => [message.id, null])),
-  );
+  // For a message without a usable `createdAt`: it is dated as it first renders, except one the
+  // conversation was opened with, whose time nobody knows.
+  const times = useRef<{ docId: string; byId: Map<string, string | null> } | null>(null);
+  if (times.current?.docId !== docId) {
+    times.current = { docId, byId: new Map(initialMessages?.map(({ id }) => [id, null])) };
+  }
   const timeOf = (message: UIMessage): string | null => {
-    const createdAt = (message.metadata as AgentMessageMetadata | undefined)?.createdAt;
-    if (createdAt) return createdAt;
-    if (!times.current.has(message.id)) times.current.set(message.id, new Date().toISOString());
-    return times.current.get(message.id)!;
+    // Stored as the browser sent it, so it can be anything.
+    const createdAt: unknown = (message.metadata as AgentMessageMetadata | undefined)?.createdAt;
+    if (typeof createdAt === "string" && !Number.isNaN(Date.parse(createdAt))) return createdAt;
+    const { byId } = times.current!;
+    if (!byId.has(message.id)) byId.set(message.id, new Date().toISOString());
+    return byId.get(message.id)!;
   };
   const { messages, sendMessage, status, stop } = useChat({
     // The document is the conversation, so it is also the chat's identity. Left to itself
